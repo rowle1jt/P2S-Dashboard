@@ -2,9 +2,9 @@
 
 A lightweight, stateless Dockerized web dashboard for viewing live **Bambu Lab P2S** telemetry and live camera (**go2rtc** embed or optional **RTSPS/RTSPX** via `ffmpeg`) over your local LAN—no external CDN dependencies and no Bambu Cloud credentials required. I built this for personal use for my printer, on my network, hosted on my Docker server for me to use.  Its clean enough and simple enough that I figured others may find use in it as well.  Yes I used AI, but that's not the end of the world, if you don't like it then there is no need to download and run it.
 
-## AI Disclosure: I use powershell the most... this is was all Gemini, but it works perfectly for what I wanted to use on my LAN where I already the required Docker server running.
+# AI Disclosure: I use powershell the most... this is was all Gemini, but it works perfectly for what I wanted to use on my LAN where I already the required Docker server running.
 
-## Security Disclosure: This is intended ONLY for local LAN use, DO NOT EXPOSE THIS TO THE INTERNET FROM YOUR LAN!
+# Security Disclosure: This is intended ONLY for local LAN use, DO NOT EXPOSE THIS TO THE INTERNET FROM YOUR LAN!
 
 
 
