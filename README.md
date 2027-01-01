@@ -13,7 +13,7 @@ A lightweight, stateless Dockerized web dashboard for viewing live **Bambu Lab P
 - **FastAPI + `paho-mqtt` v2 + Server-Sent Events (SSE)** backend with automatic reconnect, polling fallback, and recursive `print` delta merging.
 - **Sends `pushall` on connect** to hydrate the full printer state immediately (plus a manual **Sync** button with a 15-second cooldown to avoid stressing the printer).
 - **Live Camera Card** supporting three modes:
-  - **`go2rtc` (recommended, zero `ffmpeg` CPU):** Embeds your `go2rtc` player (`http://<GO2RTC_HOST>:1984/stream.html?src=<STREAM_NAME>`) directly in a responsive 16:9 `<iframe>` for native low-latency WebRTC/MSE playback, and proxies snapshots server-side via `GET /api/camera/snapshot` (`http://<GO2RTC_HOST>:1984/api/frame.jpeg?src=<STREAM_NAME>`) to avoid CORS issues. If you use `go2rtc`, `ffmpeg` never runs!
+  - **`go2rtc` (recommended, zero `ffmpeg` CPU):** Embeds your `go2rtc` player (`http://<GO2RTC_HOST>:1984/stream.html?src=<STREAM_NAME>`) directly in a responsive 16:9 `<iframe>` for native low-latency WebRTC/MSE playback. (`http://<GO2RTC_HOST>:1984/api/frame.jpeg?src=<STREAM_NAME>`) to avoid CORS issues. If you use `go2rtc`, `ffmpeg` never runs!
   - **`rtsp` (optional fallback):** Transcodes `rtspx://` or `rtsps://` (port `322`) to low-latency MJPEG via a lazy-started single-upstream `ffmpeg` worker with idle auto-shutdown (`CAMERA_IDLE_SECONDS`, default `15s`).
   - **`mock` (`MOCK_DATA=true`):** Streams 4 synthetic 16:9 demo JPEG frames with zero hardware required.
   - UI includes status pill, **Pause/Resume** (unloads the `<iframe>` or MJPEG stream and pauses when the tab is hidden), **Snapshot**, and **Fullscreen** controls. Credentials in URLs or error text are always masked.
@@ -24,6 +24,10 @@ A lightweight, stateless Dockerized web dashboard for viewing live **Bambu Lab P
   - **AMS / AMS HT** unit temperature, humidity (`% RH` from `humidity_raw` alongside Bambu's `1–5` dryness level), active drying status/countdown, filament color swatches, active spool detection (`state == 27` on P2S), and external spool (`vt_tray`).
   - Active **HMS / print error codes** formatted as `HMS_XXXX_XXXX_XXXX_XXXX`.
   - Collapsible **Raw MQTT JSON / Debug Viewer** with auto-refresh and copy button.
+
+<img width="1074" height="951" alt="p2sdash-top" src="https://github.com/user-attachments/assets/16529055-f6e8-419a-9865-3221cd9293bd" />
+<img width="1058" height="902" alt="p2sdash-bottom" src="https://github.com/user-attachments/assets/624ca2cc-4c29-44d5-a628-38c5a1b6c11f" />
+
 
 ## Quick Start
 
@@ -75,7 +79,6 @@ docker compose up -d --build
 | `/api/stream` | `GET` | Server-Sent Events (SSE) stream of normalized telemetry |
 | `/api/status` | `GET` | Latest normalized telemetry snapshot JSON (includes `camera`) |
 | `/api/camera/status` | `GET` | Camera config/status (`mode`: `go2rtc`/`rtsp`/`mock`/`disabled`, `embed_url`, masked source) |
-| `/api/camera/snapshot` | `GET` | Single JPEG frame (proxied from `go2rtc`, `ffmpeg`, or mock frames) |
 | `/api/camera/stream` | `GET` | MJPEG stream (`rtsp` and `mock` modes only) |
 | `/api/raw` | `GET` | Deep-merged raw MQTT JSON state (for debugging) |
 | `/api/pushall` | `POST` | Sends a rate-limited `pushall` request (15s cooldown) |
