@@ -1,0 +1,353 @@
+<!DOCTYPE html>
+<html lang="en" data-theme="dark">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Bambu Lab P2S · LAN Telemetry</title>
+  <link rel="stylesheet" href="/static/styles.css">
+</head>
+<body>
+  <div class="container">
+    <header class="topbar">
+      <div class="brand">
+        <div class="brand-mark" aria-hidden="true">
+          <svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+            <rect x="4" y="4" width="16" height="16" rx="3"></rect>
+            <path d="M8 14h8"></path>
+            <path d="M12 8v6"></path>
+            <path d="M9 17h6"></path>
+          </svg>
+        </div>
+        <div>
+          <h1>Bambu Lab P2S</h1>
+          <p class="subtitle">
+            <span>LAN MQTT Telemetry</span>
+            <span class="dot">·</span>
+            <span id="printer-serial">—</span>
+          </p>
+        </div>
+      </div>
+
+      <div class="topbar-actions">
+        <span id="conn-badge" class="status-pill offline">
+          <span class="pulse-dot" aria-hidden="true"></span>
+          <span id="conn-text">Connecting</span>
+        </span>
+        <button id="pushall-btn" class="icon-btn" type="button" title="Send pushall refresh request">
+          <svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+            <path d="M21 12a9 9 0 0 0-9-9 9.75 9.75 0 0 0-6.74 2.74L3 8"></path>
+            <path d="M3 3v5h5"></path>
+            <path d="M3 12a9 9 0 0 0 9 9 9.75 9.75 0 0 0 6.74-2.74L21 16"></path>
+            <path d="M16 16h5v5"></path>
+          </svg>
+          <span class="btn-label">Sync</span>
+        </button>
+        <button id="theme-toggle" class="icon-btn" type="button" aria-label="Toggle dark or light theme" title="Toggle theme">
+          <svg id="theme-icon-sun" viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+            <circle cx="12" cy="12" r="4"></circle>
+            <path d="M12 2v2M12 20v2M4.93 4.93l1.41 1.41M17.66 17.66l1.41 1.41M2 12h2M20 12h2M6.34 17.66l-1.41 1.41M19.07 4.93l-1.41 1.41"></path>
+          </svg>
+          <svg id="theme-icon-moon" viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" hidden>
+            <path d="M21 12.79A9 9 0 1 1 11.21 3a7 7 0 0 0 9.79 9.79z"></path>
+          </svg>
+        </button>
+      </div>
+    </header>
+
+    <div id="error-banner" class="banner banner-warn" hidden>
+      <strong>Connection notice:</strong> <span id="error-banner-text"></span>
+    </div>
+
+    <main class="grid">
+      <!-- Hero Print Status (above Live Camera) -->
+      <section class="card hero-card span-full">
+        <div class="hero-layout">
+          <div class="hero-donut-wrap" role="progressbar" aria-valuemin="0" aria-valuemax="100" aria-valuenow="0" aria-label="Print progress" id="progress-track">
+            <svg class="radial-ring hero-ring" viewBox="0 0 120 120" aria-hidden="true">
+              <defs>
+                <linearGradient id="emerald-ring-grad" x1="0%" y1="0%" x2="100%" y2="100%">
+                  <stop offset="0%" stop-color="#059669"></stop>
+                  <stop offset="55%" stop-color="#10b981"></stop>
+                  <stop offset="100%" stop-color="#34d399"></stop>
+                </linearGradient>
+              </defs>
+              <circle class="ring-track" cx="60" cy="60" r="48"></circle>
+              <circle id="progress-ring" class="ring-fill emerald" cx="60" cy="60" r="48" stroke="url(#emerald-ring-grad)" stroke-dasharray="301.59" stroke-dashoffset="301.59" transform="rotate(-90 60 60)"></circle>
+            </svg>
+            <div class="ring-center">
+              <span id="progress-pct" class="progress-big">—</span>
+              <span class="progress-sub">complete</span>
+            </div>
+          </div>
+
+          <div class="hero-content">
+            <div class="job-meta">
+              <div class="state-row">
+                <span id="print-state-badge" class="state-badge idle">IDLE</span>
+                <span id="mode-badge" class="mode-badge" hidden>DEMO</span>
+                <span id="hero-filament" class="hero-filament-pill" hidden>
+                  <span id="hero-filament-swatch" class="swatch-xs" aria-hidden="true"></span>
+                  <span id="hero-filament-label">—</span>
+                </span>
+              </div>
+              <h2 id="job-name" class="job-title">Waiting for printer data…</h2>
+              <p id="job-file" class="job-file">—</p>
+            </div>
+
+            <div class="hero-stats">
+              <div class="mini-stat layer-stat">
+                <div class="layer-ring-wrap">
+                  <svg class="radial-ring layer-ring" viewBox="0 0 80 80" aria-hidden="true">
+                    <circle class="ring-track" cx="40" cy="40" r="31"></circle>
+                    <circle id="layer-ring" class="ring-fill layer-accent" cx="40" cy="40" r="31" stroke-dasharray="194.78" stroke-dashoffset="194.78" transform="rotate(-90 40 40)"></circle>
+                  </svg>
+                  <span id="layer-ring-pct" class="layer-ring-label">—</span>
+                </div>
+                <div class="layer-meta">
+                  <span class="label">Layers</span>
+                  <strong id="layers">—</strong>
+                </div>
+              </div>
+              <div class="mini-stat">
+                <span class="label">Remaining</span>
+                <strong id="remaining">—</strong>
+              </div>
+              <div class="mini-stat">
+                <span class="label">ETA</span>
+                <strong id="eta">—</strong>
+              </div>
+              <div class="mini-stat">
+                <span class="label">Print Speed</span>
+                <strong id="speed">—</strong>
+              </div>
+            </div>
+          </div>
+        </div>
+      </section>
+
+      <!-- Live Camera Card (go2rtc iframe / RTSPS MJPEG / Mock) -->
+      <section class="card span-full camera-card">
+        <div class="card-header">
+          <div class="camera-title-row">
+            <h3>Live Camera</h3>
+            <span id="camera-status-chip" class="card-chip">Disabled</span>
+          </div>
+          <div class="camera-controls">
+            <button id="camera-toggle-btn" class="small-btn" type="button" disabled>Pause</button>
+            <button id="camera-fullscreen-btn" class="small-btn" type="button" disabled>Fullscreen</button>
+          </div>
+        </div>
+        <div id="camera-viewport" class="camera-viewport">
+          <iframe id="camera-iframe" class="camera-iframe" title="go2rtc live camera stream" allow="autoplay; fullscreen" allowfullscreen hidden></iframe>
+          <img id="camera-img" class="camera-img" alt="Bambu Lab P2S live camera stream" hidden>
+          <div id="camera-overlay" class="camera-overlay">
+            <svg viewBox="0 0 24 24" width="28" height="28" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+              <path d="M14.5 4h-5L7 7H4a2 2 0 0 0-2 2v9a2 2 0 0 0 2 2h16a2 2 0 0 0 2-2V9a2 2 0 0 0-2-2h-3l-2.5-3z"></path>
+              <circle cx="12" cy="13" r="3"></circle>
+            </svg>
+            <p id="camera-message" class="camera-message">
+              Camera disabled. Set <code>CAMERA_ENABLED=true</code> with <code>CAMERA_EMBED_URL</code> (go2rtc) or <code>BAMBU_RTSP_URL</code> (RTSPS) in <code>.env</code>.
+            </p>
+          </div>
+        </div>
+        <p id="camera-meta" class="camera-meta" hidden></p>
+      </section>
+
+      <!-- Temperatures & Cooling Radial Arc Gauges -->
+      <section class="card span-full gauges-card">
+        <div class="card-header">
+          <div class="gauges-title-row">
+            <h3>Temperatures &amp; Cooling</h3>
+            <span class="card-chip" id="nozzle-dia">—</span>
+          </div>
+          <div class="wifi-inline" id="wifi-wrap" title="Wi-Fi signal strength">
+            <span class="wifi-bars" id="wifi-bars" aria-hidden="true">
+              <i></i><i></i><i></i><i></i>
+            </span>
+            <span id="wifi-signal" class="wifi-text">—</span>
+          </div>
+        </div>
+
+        <div class="gauge-grid">
+          <!-- Nozzle -->
+          <div class="arc-gauge">
+            <div class="arc-wrap">
+              <svg class="arc-svg" viewBox="0 0 120 108" aria-hidden="true">
+                <circle class="arc-track" cx="60" cy="60" r="46" stroke-dasharray="192.68 289.03" transform="rotate(150 60 60)"></circle>
+                <circle id="nozzle-arc" class="arc-fill gauge-nozzle" cx="60" cy="60" r="46" stroke-dasharray="192.68 289.03" stroke-dashoffset="192.68" transform="rotate(150 60 60)"></circle>
+              </svg>
+              <div class="arc-center">
+                <strong id="nozzle-temp" class="arc-val">—</strong>
+                <span id="nozzle-target" class="arc-sub">Nozzle</span>
+              </div>
+            </div>
+            <span class="arc-label">Nozzle</span>
+          </div>
+
+          <!-- Bed -->
+          <div class="arc-gauge">
+            <div class="arc-wrap">
+              <svg class="arc-svg" viewBox="0 0 120 108" aria-hidden="true">
+                <circle class="arc-track" cx="60" cy="60" r="46" stroke-dasharray="192.68 289.03" transform="rotate(150 60 60)"></circle>
+                <circle id="bed-arc" class="arc-fill gauge-bed" cx="60" cy="60" r="46" stroke-dasharray="192.68 289.03" stroke-dashoffset="192.68" transform="rotate(150 60 60)"></circle>
+              </svg>
+              <div class="arc-center">
+                <strong id="bed-temp" class="arc-val">—</strong>
+                <span id="bed-target" class="arc-sub">Heatbed</span>
+              </div>
+            </div>
+            <span class="arc-label">Bed</span>
+          </div>
+
+          <!-- Chamber -->
+          <div class="arc-gauge">
+            <div class="arc-wrap">
+              <svg class="arc-svg" viewBox="0 0 120 108" aria-hidden="true">
+                <circle class="arc-track" cx="60" cy="60" r="46" stroke-dasharray="192.68 289.03" transform="rotate(150 60 60)"></circle>
+                <circle id="chamber-arc" class="arc-fill gauge-chamber" cx="60" cy="60" r="46" stroke-dasharray="192.68 289.03" stroke-dashoffset="192.68" transform="rotate(150 60 60)"></circle>
+              </svg>
+              <div class="arc-center">
+                <strong id="chamber-temp" class="arc-val">—</strong>
+                <span id="chamber-target" class="arc-sub">max 65°C</span>
+              </div>
+            </div>
+            <span class="arc-label">Chamber</span>
+          </div>
+
+          <!-- Part Fan -->
+          <div class="arc-gauge">
+            <div class="arc-wrap">
+              <svg class="arc-svg" viewBox="0 0 120 108" aria-hidden="true">
+                <circle class="arc-track" cx="60" cy="60" r="46" stroke-dasharray="192.68 289.03" transform="rotate(150 60 60)"></circle>
+                <circle id="fan-part-arc" class="arc-fill gauge-part-fan" cx="60" cy="60" r="46" stroke-dasharray="192.68 289.03" stroke-dashoffset="192.68" transform="rotate(150 60 60)"></circle>
+              </svg>
+              <div class="arc-center">
+                <strong id="fan-part" class="arc-val">—</strong>
+                <span class="arc-sub">cooling</span>
+              </div>
+            </div>
+            <span class="arc-label">Part Fan</span>
+          </div>
+
+          <!-- Aux Fan -->
+          <div class="arc-gauge">
+            <div class="arc-wrap">
+              <svg class="arc-svg" viewBox="0 0 120 108" aria-hidden="true">
+                <circle class="arc-track" cx="60" cy="60" r="46" stroke-dasharray="192.68 289.03" transform="rotate(150 60 60)"></circle>
+                <circle id="fan-aux-arc" class="arc-fill gauge-aux-fan" cx="60" cy="60" r="46" stroke-dasharray="192.68 289.03" stroke-dashoffset="192.68" transform="rotate(150 60 60)"></circle>
+              </svg>
+              <div class="arc-center">
+                <strong id="fan-aux" class="arc-val">—</strong>
+                <span class="arc-sub">auxiliary</span>
+              </div>
+            </div>
+            <span class="arc-label">Aux Fan</span>
+          </div>
+
+          <!-- Chamber Fan -->
+          <div class="arc-gauge">
+            <div class="arc-wrap">
+              <svg class="arc-svg" viewBox="0 0 120 108" aria-hidden="true">
+                <circle class="arc-track" cx="60" cy="60" r="46" stroke-dasharray="192.68 289.03" transform="rotate(150 60 60)"></circle>
+                <circle id="fan-chamber-arc" class="arc-fill gauge-chamber-fan" cx="60" cy="60" r="46" stroke-dasharray="192.68 289.03" stroke-dashoffset="192.68" transform="rotate(150 60 60)"></circle>
+              </svg>
+              <div class="arc-center">
+                <strong id="fan-chamber" class="arc-val">—</strong>
+                <span class="arc-sub">exhaust</span>
+              </div>
+            </div>
+            <span class="arc-label">Chamber Fan</span>
+          </div>
+        </div>
+      </section>
+
+      <!-- Stage, Lights & Enclosure -->
+      <section class="card span-full enclosure-card">
+        <div class="card-header enclosure-header">
+          <h3>Stage, Lights &amp; Enclosure</h3>
+          <span id="enc-stage-code" class="card-chip">Stage —</span>
+        </div>
+        <div class="enclosure-grid">
+          <div class="enc-item">
+            <span class="enc-label">Print Stage</span>
+            <span id="enc-stage" class="enc-pill">—</span>
+          </div>
+          <div class="enc-item">
+            <span class="enc-label">Chamber Light</span>
+            <span id="enc-chamber-light" class="enc-pill">—</span>
+          </div>
+          <div class="enc-item" id="enc-heartbeat-wrap">
+            <span class="enc-label">Heartbeat</span>
+            <span id="enc-heartbeat" class="enc-pill hb-pill">
+              <span id="enc-heartbeat-dot" class="hb-dot" aria-hidden="true"></span>
+              <span id="enc-heartbeat-text">—</span>
+            </span>
+          </div>
+          <div class="enc-item">
+            <span class="enc-label">Airduct Mode</span>
+            <span id="enc-airduct" class="enc-pill">—</span>
+          </div>
+          <div class="enc-item">
+            <span class="enc-label">SD Card</span>
+            <span id="enc-sdcard" class="enc-pill">—</span>
+          </div>
+          <div class="enc-item" id="enc-door-wrap">
+            <span class="enc-label">Door</span>
+            <span id="enc-door" class="enc-pill">—</span>
+          </div>
+        </div>
+      </section>
+
+      <!-- HMS & Diagnostics -->
+      <section class="card span-full">
+        <div class="card-header">
+          <h3>HMS &amp; Error Status</h3>
+          <span id="hms-count" class="card-chip ok">0 Active</span>
+        </div>
+        <div id="hms-list" class="hms-list">
+          <div class="hms-ok">No active HMS alerts or print error codes reported.</div>
+        </div>
+      </section>
+
+      <!-- Filament / AMS -->
+      <section class="card span-full">
+        <div class="card-header">
+          <h3>Filament &amp; AMS</h3>
+          <span id="ams-summary" class="card-chip">—</span>
+        </div>
+        <div id="ams-container" class="ams-grid">
+          <p class="muted">No AMS or spool telemetry reported yet.</p>
+        </div>
+      </section>
+
+      <!-- Collapsible Raw JSON / Debug Viewer -->
+      <section class="card span-full debug-card">
+        <div class="card-header">
+          <button id="debug-toggle" class="debug-toggle" type="button" aria-expanded="false" aria-controls="debug-panel">
+            <span class="chevron" id="debug-chevron" aria-hidden="true">▸</span>
+            <span>Raw MQTT JSON / Debug Viewer</span>
+          </button>
+          <div class="debug-controls" id="debug-controls" hidden>
+            <label class="toggle-inline">
+              <input type="checkbox" id="debug-auto" checked>
+              <span>Auto-refresh</span>
+            </label>
+            <button id="debug-refresh" class="small-btn" type="button">Refresh</button>
+            <button id="debug-copy" class="small-btn" type="button">Copy JSON</button>
+          </div>
+        </div>
+        <div id="debug-panel" class="debug-panel" hidden>
+          <pre id="raw-json">{}</pre>
+        </div>
+      </section>
+    </main>
+
+    <footer class="footer">
+      <span id="transport-status">Stream: initializing</span>
+      <span id="last-updated">Last update: —</span>
+    </footer>
+  </div>
+
+  <script src="/static/app.js"></script>
+</body>
+</html>
